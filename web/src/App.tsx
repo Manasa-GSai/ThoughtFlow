@@ -12,6 +12,7 @@ import { ActionItemsPage } from '@/pages/ActionItemsPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { useAppStore } from '@/store/app.store'
 import { ToastProvider } from '@/components/ui'
+import { InstallBanner, UpdateBanner } from '@/components/PWABanners'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -36,6 +37,8 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
       <OnlineStatusSync />
+      <InstallBanner />
+      <UpdateBanner />
       <BrowserRouter>
         <Routes>
           {/* Public */}
