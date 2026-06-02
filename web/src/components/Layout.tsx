@@ -3,6 +3,7 @@ import { useAuthStore } from '@/store/auth.store'
 import { useLogout } from '@/hooks/useAuth'
 import { Badge, IconButton, ThemeToggle } from '@/components/ui'
 import {
+  HomeIcon,
   PencilSquareIcon,
   ListBulletIcon,
   CheckCircleIcon,
@@ -11,7 +12,8 @@ import {
 } from '@heroicons/react/24/outline'
 
 const navItems = [
-  { to: '/', icon: PencilSquareIcon, label: 'Capture' },
+  { to: '/', icon: HomeIcon, label: 'Dashboard' },
+  { to: '/capture', icon: PencilSquareIcon, label: 'Capture' },
   { to: '/thoughts', icon: ListBulletIcon, label: 'Thoughts' },
   { to: '/action-items', icon: CheckCircleIcon, label: 'Actions' },
   { to: '/settings', icon: Cog6ToothIcon, label: 'Settings' },

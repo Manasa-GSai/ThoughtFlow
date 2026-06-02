@@ -5,6 +5,7 @@ import { Layout } from '@/components/Layout'
 import { RequireAuth } from '@/components/RequireAuth'
 import { LoginPage } from '@/pages/auth/LoginPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
+import { DashboardPage } from '@/pages/DashboardPage'
 import { CapturePage } from '@/pages/CapturePage'
 import { ThoughtsPage } from '@/pages/ThoughtsPage'
 import { ActionItemsPage } from '@/pages/ActionItemsPage'
@@ -44,7 +45,8 @@ export default function App() {
           {/* Protected */}
           <Route element={<RequireAuth />}>
             <Route element={<Layout />}>
-              <Route path="/" element={<CapturePage />} />
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/capture" element={<CapturePage />} />
               <Route path="/thoughts" element={<ThoughtsPage />} />
               <Route path="/action-items" element={<ActionItemsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
