@@ -7,6 +7,7 @@ interface AuthState {
   user: User | null
   accessToken: string | null
   setAuth: (user: User, token: string) => void
+  setUser: (user: User) => void
   clearAuth: () => void
   isAuthenticated: () => boolean
 }
@@ -16,6 +17,9 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   accessToken: null,
   setAuth: (user, token) => {
     set({ user, accessToken: token })
+  },
+  setUser: (user) => {
+    set({ user })
   },
   clearAuth: () => {
     set({ user: null, accessToken: null })

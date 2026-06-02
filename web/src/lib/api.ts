@@ -75,7 +75,24 @@ export const actionItemsApi = {
   delete: (id: string) => api.delete(`/action-items/${id}`),
 }
 
+// User Profile
+export const userApi = {
+  getProfile: () =>
+    api.get<UserProfile>('/user/profile'),
+  updateProfile: (data: { display_name: string }) =>
+    api.put<UserProfile>('/user/profile', data),
+}
+
 // Types
+export interface UserProfile {
+  id: string
+  email: string
+  display_name: string
+  tier: 'free' | 'pro' | 'enterprise'
+  created_at: string
+  stats: { thought_count: number; action_item_count: number }
+}
+
 export interface User {
   id: string
   email: string

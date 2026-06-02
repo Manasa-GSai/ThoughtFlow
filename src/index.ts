@@ -11,6 +11,7 @@ import { createS3StorageClient } from "./storage/client";
 import { createClaudeClient } from "./categorization/claude.client";
 import { createCategorizationRouter } from "./categorization/categorization.router";
 import { createCircuitBreaker } from "./transcription/circuit-breaker";
+import { createProfileRouter } from "./user/profile.router";
 
 const PORT = parseInt(process.env.PORT ?? "3000", 10);
 
@@ -31,6 +32,7 @@ async function main() {
   app.use("/api/categories", requireAuth, createCategoriesRouter(db));
   app.use("/api/action-items", requireAuth, createActionItemsRouter(db));
   app.use("/api/categorization", requireAuth, createCategorizationRouter(db, claude, claudeBreaker));
+  app.use("/api/user", requireAuth, createProfileRouter(db));
 
   const server = app.listen(PORT, () => {
     logger.info("server_started", { port: PORT, env: process.env.NODE_ENV ?? "development" });
