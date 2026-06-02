@@ -5,8 +5,11 @@ export const api = axios.create({
   withCredentials: true,
 })
 
+// Token is read from the Zustand store (in-memory, not localStorage)
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('access_token')
+  // Lazy import to avoid circular dependency
+  const { useAuthStore } = require('@/store/auth.store')
+  const token: string | null = useAuthStore.getState().accessToken
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
@@ -15,7 +18,8 @@ api.interceptors.response.use(
   (res) => res,
   async (err) => {
     if (err.response?.status === 401) {
-      localStorage.removeItem('access_token')
+      const { useAuthStore } = require('@/store/auth.store')
+      useAuthStore.getState().clearAuth()
       window.location.href = '/auth/login'
     }
     return Promise.reject(err)

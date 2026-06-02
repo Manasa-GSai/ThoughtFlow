@@ -1,6 +1,6 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet } from 'react-router-dom'
 import { useAuthStore } from '@/store/auth.store'
-import { authApi } from '@/lib/api'
+import { useLogout } from '@/hooks/useAuth'
 import {
   PencilSquareIcon,
   ListBulletIcon,
@@ -17,14 +17,8 @@ const navItems = [
 ]
 
 export function Layout() {
-  const { clearAuth, user } = useAuthStore()
-  const navigate = useNavigate()
-
-  const handleLogout = async () => {
-    try { await authApi.logout() } catch { /* ignore */ }
-    clearAuth()
-    navigate('/auth/login')
-  }
+  const { user } = useAuthStore()
+  const logout = useLogout()
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0f0f13]">
@@ -38,7 +32,7 @@ export function Layout() {
               {user?.tier}
             </span>
           )}
-          <button onClick={handleLogout} className="text-gray-500 hover:text-gray-300 transition">
+          <button onClick={() => logout.mutate()} disabled={logout.isPending} className="text-gray-500 hover:text-gray-300 transition">
             <ArrowRightOnRectangleIcon className="w-5 h-5" />
           </button>
         </div>
