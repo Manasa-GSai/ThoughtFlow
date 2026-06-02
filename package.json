@@ -11,9 +11,9 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "lint": "tsc --noEmit",
-    "migrate:up": "node-pg-migrate up --migrations-dir src/database/migrations --migration-file-language ts",
-    "migrate:down": "node-pg-migrate down --migrations-dir src/database/migrations --migration-file-language ts",
-    "migrate:create": "node-pg-migrate create --migrations-dir src/database/migrations --migration-file-language ts",
+"migrate:up": "node -r ts-node/register node_modules/.bin/node-pg-migrate up --migrations-dir src/database/migrations --migration-file-language ts",
+        "migrate:down": "node -r ts-node/register node_modules/.bin/node-pg-migrate down --migrations-dir src/database/migrations --migration-file-language ts",
+        "migrate:create": "node -r ts-node/register node_modules/.bin/node-pg-migrate create --migrations-dir src/database/migrations --migration-file-language ts",
     "db:seed": "ts-node src/database/seeds/run.ts"
   },
   "engines": {
