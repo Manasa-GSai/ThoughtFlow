@@ -10,6 +10,7 @@ import { ThoughtsPage } from '@/pages/ThoughtsPage'
 import { ActionItemsPage } from '@/pages/ActionItemsPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { useAppStore } from '@/store/app.store'
+import { ToastProvider } from '@/components/ui'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -32,6 +33,7 @@ function OnlineStatusSync() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      <ToastProvider>
       <OnlineStatusSync />
       <BrowserRouter>
         <Routes>
@@ -52,6 +54,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
+      </ToastProvider>
     </QueryClientProvider>
   )
 }
