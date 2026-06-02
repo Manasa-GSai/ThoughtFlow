@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #6366f1;
+  --color-brand-light: #818cf8;
+  --color-surface: #0f0f13;
+  --color-surface-2: #1a1a24;
+  --color-surface-3: #242433;
+  --color-border: #2e2e42;
+  --font-sans: 'Inter', system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-[#0f0f13] text-gray-100 antialiased;
+  font-family: var(--font-sans);
+}
+
+* {
+  @apply border-[#2e2e42];
+}

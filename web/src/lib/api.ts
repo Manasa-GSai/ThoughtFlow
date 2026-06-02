@@ -1,0 +1,108 @@
+import axios from 'axios'
+
+export const api = axios.create({
+  baseURL: '/api',
+  withCredentials: true,
+})
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('access_token')
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+
+api.interceptors.response.use(
+  (res) => res,
+  async (err) => {
+    if (err.response?.status === 401) {
+      localStorage.removeItem('access_token')
+      window.location.href = '/auth/login'
+    }
+    return Promise.reject(err)
+  }
+)
+
+// Auth
+export const authApi = {
+  register: (data: { email: string; password: string; displayName: string }) =>
+    api.post('/auth/register', data),
+  login: (data: { email: string; password: string }) =>
+    api.post<{ accessToken: string; user: User }>('/auth/login', data),
+  logout: () => api.post('/auth/logout'),
+  refresh: () => api.post<{ accessToken: string }>('/auth/refresh'),
+}
+
+// Thoughts
+export const thoughtsApi = {
+  list: (params?: { limit?: number; cursor?: string; category?: string }) =>
+    api.get<{ thoughts: Thought[]; nextCursor?: string }>('/thoughts', { params }),
+  get: (id: string) => api.get<Thought>(`/thoughts/${id}`),
+  capture: (data: { rawText: string }) =>
+    api.post<Thought>('/thoughts/capture', data),
+  update: (id: string, data: Partial<Thought>) => api.put<Thought>(`/thoughts/${id}`, data),
+  delete: (id: string) => api.delete(`/thoughts/${id}`),
+}
+
+// Categories
+export const categoriesApi = {
+  list: () => api.get<{ categories: Category[] }>('/categories'),
+  create: (data: { name: string; color?: string; sortOrder?: number }) =>
+    api.post<Category>('/categories', data),
+  update: (id: string, data: Partial<Category>) => api.put<Category>(`/categories/${id}`, data),
+  delete: (id: string) => api.delete(`/categories/${id}`),
+}
+
+// Action Items
+export const actionItemsApi = {
+  list: (params?: {
+    priority?: string
+    completed?: boolean
+    overdue?: boolean
+    due_before?: string
+    limit?: number
+    cursor?: string
+  }) => api.get<{ items: ActionItem[]; nextCursor?: string }>('/action-items', { params }),
+  update: (id: string, data: Partial<ActionItem>) =>
+    api.put<ActionItem>(`/action-items/${id}`, data),
+  complete: (id: string) => api.post<ActionItem>(`/action-items/${id}/complete`),
+  uncomplete: (id: string) => api.post<ActionItem>(`/action-items/${id}/uncomplete`),
+  delete: (id: string) => api.delete(`/action-items/${id}`),
+}
+
+// Types
+export interface User {
+  id: string
+  email: string
+  displayName: string
+  tier: 'free' | 'pro' | 'enterprise'
+}
+
+export interface Thought {
+  id: string
+  rawText: string
+  category?: string
+  status: 'pending' | 'transcribed' | 'categorized' | 'failed'
+  aiConfidenceScore?: number
+  createdAt: string
+  updatedAt: string
+  actionItems?: ActionItem[]
+}
+
+export interface Category {
+  id: string
+  name: string
+  color: string
+  sortOrder: number
+}
+
+export interface ActionItem {
+  id: string
+  thoughtId: string
+  thoughtPreview?: string
+  task: string
+  priority: 'high' | 'medium' | 'low'
+  dueDate?: string
+  completed: boolean
+  completedAt?: string
+  createdAt: string
+}
