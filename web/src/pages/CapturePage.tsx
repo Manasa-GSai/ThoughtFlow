@@ -9,7 +9,7 @@ export function CapturePage() {
   const queryClient = useQueryClient()
 
   const { mutate, isPending, error } = useMutation({
-    mutationFn: () => thoughtsApi.capture({ rawText: text }),
+    mutationFn: () => thoughtsApi.capture({ text }),
     onSuccess: () => {
       setSubmitted(true)
       setText('')

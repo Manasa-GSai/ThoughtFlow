@@ -17,7 +17,7 @@ export function RegisterPage() {
     try {
       await authApi.register(form)
       const { data } = await authApi.login({ email: form.email, password: form.password })
-      setAuth(data.user, data.accessToken)
+      setAuth(data.user, data.access_token)
       navigate('/')
     } catch {
       setError('Registration failed. Email may already be in use.')

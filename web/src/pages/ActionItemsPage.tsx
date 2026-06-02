@@ -26,7 +26,7 @@ function ActionCard({ item }: { item: ActionItem }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['action-items'] }),
   })
 
-  const isOverdue = !item.completed && item.dueDate && new Date(item.dueDate) < new Date()
+  const isOverdue = !item.completed && item.due_date && new Date(item.due_date) < new Date()
 
   return (
     <div className={`bg-[#1a1a24] border rounded-2xl p-4 flex items-start gap-3 transition ${
@@ -52,10 +52,10 @@ function ActionCard({ item }: { item: ActionItem }) {
           <span className={`w-1.5 h-1.5 rounded-full ${PRIORITY_DOT[item.priority]}`} />
           <span className="text-xs text-gray-600 capitalize">{item.priority}</span>
 
-          {item.dueDate && (
+          {item.due_date && (
             <span className={`text-xs ${isOverdue ? 'text-red-400' : 'text-gray-600'}`}>
               {isOverdue ? 'Overdue · ' : ''}
-              {new Date(item.dueDate).toLocaleDateString()}
+              {item.due_date}
             </span>
           )}
 
@@ -96,7 +96,7 @@ export function ActionItemsPage() {
     queryFn: () => actionItemsApi.list({ limit: 50, ...queryParams }),
   })
 
-  const items: ActionItem[] = data?.data.items ?? []
+  const items: ActionItem[] = data?.data.actionItems ?? []
 
   const filters: { key: Filter; label: string }[] = [
     { key: 'all', label: 'All' },

@@ -19,7 +19,7 @@ function ThoughtCard({ thought }: { thought: Thought }) {
   return (
     <div className="bg-[#1a1a24] border border-[#2e2e42] rounded-2xl p-4 space-y-2">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm text-gray-200 leading-relaxed flex-1">{thought.rawText}</p>
+        <p className="text-sm text-gray-200 leading-relaxed flex-1">{thought.raw_text}</p>
         {thought.category && (
           <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0 ${colorClass}`}>
             {thought.category}
@@ -28,18 +28,18 @@ function ThoughtCard({ thought }: { thought: Thought }) {
       </div>
 
       <div className="flex items-center gap-3 text-xs text-gray-600">
-        <span>{new Date(thought.createdAt).toLocaleDateString()}</span>
+        <span>{new Date(thought.created_at).toLocaleDateString()}</span>
         {thought.status !== 'categorized' && (
           <span className="text-yellow-500/80">{thought.status}</span>
         )}
-        {thought.aiConfidenceScore !== undefined && (
-          <span>{Math.round(thought.aiConfidenceScore * 100)}% confidence</span>
+        {thought.ai_confidence_score !== undefined && (
+          <span>{Math.round(thought.ai_confidence_score * 100)}% confidence</span>
         )}
       </div>
 
-      {thought.actionItems && thought.actionItems.length > 0 && (
+      {thought.action_items && thought.action_items.length > 0 && (
         <div className="pt-1 space-y-1">
-          {thought.actionItems.map((item) => (
+          {thought.action_items.map((item) => (
             <div key={item.id} className="flex items-center gap-2 text-xs text-gray-500">
               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                 item.priority === 'high' ? 'bg-red-400' :

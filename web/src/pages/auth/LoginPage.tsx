@@ -17,7 +17,7 @@ export function LoginPage() {
     setLoading(true)
     try {
       const { data } = await authApi.login({ email, password })
-      setAuth(data.user, data.accessToken)
+      setAuth(data.user, data.access_token)
       navigate('/')
     } catch {
       setError('Invalid email or password')

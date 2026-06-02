@@ -27,7 +27,7 @@ export const authApi = {
   register: (data: { email: string; password: string; displayName: string }) =>
     api.post('/auth/register', data),
   login: (data: { email: string; password: string }) =>
-    api.post<{ accessToken: string; user: User }>('/auth/login', data),
+    api.post<{ access_token: string; user: User }>('/auth/login', data),
   logout: () => api.post('/auth/logout'),
   refresh: () => api.post<{ accessToken: string }>('/auth/refresh'),
 }
@@ -37,7 +37,7 @@ export const thoughtsApi = {
   list: (params?: { limit?: number; cursor?: string; category?: string }) =>
     api.get<{ thoughts: Thought[]; nextCursor?: string }>('/thoughts', { params }),
   get: (id: string) => api.get<Thought>(`/thoughts/${id}`),
-  capture: (data: { rawText: string }) =>
+  capture: (data: { text: string }) =>
     api.post<Thought>('/thoughts/capture', data),
   update: (id: string, data: Partial<Thought>) => api.put<Thought>(`/thoughts/${id}`, data),
   delete: (id: string) => api.delete(`/thoughts/${id}`),
@@ -61,7 +61,7 @@ export const actionItemsApi = {
     due_before?: string
     limit?: number
     cursor?: string
-  }) => api.get<{ items: ActionItem[]; nextCursor?: string }>('/action-items', { params }),
+  }) => api.get<{ actionItems: ActionItem[]; nextCursor?: string }>('/action-items', { params }),
   update: (id: string, data: Partial<ActionItem>) =>
     api.put<ActionItem>(`/action-items/${id}`, data),
   complete: (id: string) => api.post<ActionItem>(`/action-items/${id}/complete`),
@@ -73,19 +73,19 @@ export const actionItemsApi = {
 export interface User {
   id: string
   email: string
-  displayName: string
+  display_name: string
   tier: 'free' | 'pro' | 'enterprise'
 }
 
 export interface Thought {
   id: string
-  rawText: string
+  raw_text: string
   category?: string
   status: 'pending' | 'transcribed' | 'categorized' | 'failed'
-  aiConfidenceScore?: number
-  createdAt: string
-  updatedAt: string
-  actionItems?: ActionItem[]
+  ai_confidence_score?: number
+  created_at: string
+  updated_at: string
+  action_items?: ActionItem[]
 }
 
 export interface Category {
@@ -101,8 +101,8 @@ export interface ActionItem {
   thoughtPreview?: string
   task: string
   priority: 'high' | 'medium' | 'low'
-  dueDate?: string
+  due_date?: string
   completed: boolean
-  completedAt?: string
-  createdAt: string
+  completed_at?: string
+  created_at: string
 }

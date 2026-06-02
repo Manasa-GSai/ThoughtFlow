@@ -32,7 +32,7 @@ export function Layout() {
       <header className="border-b border-[#2e2e42] px-4 py-3 flex items-center justify-between">
         <span className="text-lg font-semibold text-indigo-400 tracking-tight">ThoughtFlow</span>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-gray-500">{user?.email}</span>
+          <span className="text-xs text-gray-500">{user?.display_name ?? user?.email}</span>
           {user?.tier !== 'free' && (
             <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 font-medium uppercase">
               {user?.tier}

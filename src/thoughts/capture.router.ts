@@ -9,6 +9,7 @@ import {
   textCaptureSchema,
   MAX_AUDIO_SIZE_BYTES,
 } from "./capture.validator";
+import { CategorizationService } from "../categorization/categorization.service";
 
 export interface AuthenticatedRequest extends Request {
   user?: AuthenticatedUser;
@@ -19,9 +20,22 @@ const upload = multer({
   limits: { fileSize: MAX_AUDIO_SIZE_BYTES },
 });
 
-export const createCaptureRouter = (db: Pool, storage: StorageClient): Router => {
+export const createCaptureRouter = (
+  db: Pool,
+  storage: StorageClient,
+  categorizationService?: CategorizationService
+): Router => {
   const router = Router();
   const captureService = createCaptureService(db, storage);
+
+  const triggerCategorizationAsync = (thoughtId: string, userId: string) => {
+    if (!categorizationService) return;
+    setImmediate(() => {
+      categorizationService.categorizeThought(thoughtId, userId).catch(() => {
+        // fire-and-forget — errors are logged inside the service
+      });
+    });
+  };
 
   router.post(
     "/capture",
@@ -70,6 +84,7 @@ export const createCaptureRouter = (db: Pool, storage: StorageClient): Router =>
           text: parseResult.data.text,
         });
 
+        triggerCategorizationAsync(result.id, userId);
         return res.status(201).json(result);
       } catch (err) {
         return next(err);

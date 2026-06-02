@@ -12,7 +12,7 @@ export function SettingsPage() {
         <div className="space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-gray-500">Name</span>
-            <span className="text-gray-200">{user?.displayName}</span>
+            <span className="text-gray-200">{user?.display_name}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-gray-500">Email</span>
