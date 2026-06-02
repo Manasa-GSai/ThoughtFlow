@@ -45,6 +45,8 @@ export const thoughtsApi = {
     api.post<Thought>('/thoughts/capture', data),
   update: (id: string, data: Partial<Thought>) => api.put<Thought>(`/thoughts/${id}`, data),
   delete: (id: string) => api.delete(`/thoughts/${id}`),
+  overrideCategory: (id: string, category: string) =>
+    api.put<Thought>(`/thoughts/${id}/category`, { category }),
 }
 
 // Categories

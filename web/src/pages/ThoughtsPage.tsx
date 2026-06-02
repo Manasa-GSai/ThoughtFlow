@@ -1,111 +1,133 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
-import { thoughtsApi } from '@/lib/api'
-import type { Thought } from '@/lib/api'
+import { useState, useEffect, useRef } from 'react'
+import { useThoughts, useDeleteThought } from '@/hooks/useThoughts'
+import { ThoughtCard, ThoughtCardSkeleton } from '@/components/ThoughtCard'
+import { CategoryFilterBar } from '@/components/CategoryFilterBar'
+import { LightBulbIcon, ArrowPathIcon } from '@heroicons/react/24/outline'
 
-const CATEGORY_COLORS: Record<string, string> = {
-  work: 'bg-blue-500/20 text-blue-300',
-  family: 'bg-pink-500/20 text-pink-300',
-  health: 'bg-emerald-500/20 text-emerald-300',
-  finance: 'bg-yellow-500/20 text-yellow-300',
-  ideas: 'bg-purple-500/20 text-purple-300',
-  errands: 'bg-orange-500/20 text-orange-300',
-}
+// ── Empty state ───────────────────────────────────────────────────────────────
 
-function ThoughtCard({ thought }: { thought: Thought }) {
-  const colorClass = thought.category
-    ? (CATEGORY_COLORS[thought.category] ?? 'bg-indigo-500/20 text-indigo-300')
-    : 'bg-gray-500/20 text-gray-400'
-
+function EmptyState({ filtered }: { filtered: boolean }) {
   return (
-    <div className="bg-[#1a1a24] border border-[#2e2e42] rounded-2xl p-4 space-y-2">
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-sm text-gray-200 leading-relaxed flex-1">{thought.raw_text}</p>
-        {thought.category && (
-          <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full shrink-0 ${colorClass}`}>
-            {thought.category}
-          </span>
-        )}
+    <div
+      className="flex flex-col items-center justify-center py-20 gap-4 text-center"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="w-16 h-16 rounded-full bg-[--color-surface-2] flex items-center justify-center">
+        <LightBulbIcon className="w-8 h-8 text-[--color-brand-light]" />
       </div>
-
-      <div className="flex items-center gap-3 text-xs text-gray-600">
-        <span>{new Date(thought.created_at).toLocaleDateString()}</span>
-        {thought.status !== 'categorized' && (
-          <span className="text-yellow-500/80">{thought.status}</span>
-        )}
-        {thought.ai_confidence_score !== undefined && (
-          <span>{Math.round(thought.ai_confidence_score * 100)}% confidence</span>
-        )}
+      <div>
+        <p className="text-[length:var(--font-size-lg)] font-semibold text-[--color-text-primary]" style={{ fontFamily: 'var(--font-heading)' }}>
+          {filtered ? 'No thoughts in this category' : 'Capture your first thought!'}
+        </p>
+        <p className="text-[length:var(--font-size-sm)] text-[--color-text-muted] mt-1 max-w-xs mx-auto">
+          {filtered
+            ? 'Try selecting a different category or clear the filter.'
+            : "Head to the Capture tab and speak or type what's on your mind."}
+        </p>
       </div>
-
-      {thought.action_items && thought.action_items.length > 0 && (
-        <div className="pt-1 space-y-1">
-          {thought.action_items.map((item) => (
-            <div key={item.id} className="flex items-center gap-2 text-xs text-gray-500">
-              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                item.priority === 'high' ? 'bg-red-400' :
-                item.priority === 'medium' ? 'bg-yellow-400' : 'bg-gray-500'
-              }`} />
-              <span className={item.completed ? 'line-through' : ''}>{item.task}</span>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   )
 }
 
+// ── Infinite scroll sentinel ──────────────────────────────────────────────────
+
+function IntersectionSentinel({ onIntersect }: { onIntersect: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) onIntersect() },
+      { rootMargin: '200px' }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [onIntersect])
+  return <div ref={ref} className="h-1" aria-hidden="true" />
+}
+
+// ── ThoughtsPage ──────────────────────────────────────────────────────────────
+
 export function ThoughtsPage() {
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } =
-    useInfiniteQuery({
-      queryKey: ['thoughts'],
-      queryFn: ({ pageParam }) =>
-        thoughtsApi.list({ limit: 20, cursor: pageParam as string | undefined }),
-      initialPageParam: undefined as string | undefined,
-      getNextPageParam: (last) => last.data.nextCursor,
-    })
+  const [category, setCategory] = useState<string | undefined>()
+  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } = useThoughts(category)
+  const deleteThought = useDeleteThought()
 
-  const thoughts = data?.pages.flatMap((p) => p.data.thoughts) ?? []
-
-  if (isLoading) {
-    return (
-      <div className="px-4 py-8 space-y-3">
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className="h-24 bg-[#1a1a24] border border-[#2e2e42] rounded-2xl animate-pulse" />
-        ))}
-      </div>
-    )
-  }
-
-  if (isError) {
-    return (
-      <div className="px-4 py-8 text-center text-red-400 text-sm">
-        Failed to load thoughts. Please try again.
-      </div>
-    )
-  }
+  const thoughts = data?.pages.flatMap((p) => p.thoughts) ?? []
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-6 space-y-3">
-      <h1 className="text-xl font-bold text-gray-100 mb-4">Thoughts</h1>
+    <div className="max-w-lg mx-auto px-4 py-6 space-y-4">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-bold text-[--color-text-primary]" style={{ fontFamily: 'var(--font-heading)' }}>
+          Thoughts
+        </h1>
+        <p className="text-[length:var(--font-size-sm)] text-[--color-text-muted] mt-0.5">
+          {thoughts.length > 0 ? `${thoughts.length} captured` : 'Your thought history'}
+        </p>
+      </div>
 
-      {thoughts.length === 0 ? (
-        <div className="text-center py-16 text-gray-600 text-sm">
-          No thoughts yet. Capture your first one!
+      {/* Filter bar */}
+      <CategoryFilterBar selected={category} onChange={setCategory} />
+
+      {/* Error */}
+      {isError && (
+        <div className="flex items-center justify-between bg-[--color-error-bg] border border-[--color-error]/30 rounded-[--radius-lg] px-4 py-3">
+          <p className="text-[length:var(--font-size-sm)] text-[--color-error]">Failed to load thoughts.</p>
+          <button
+            onClick={() => refetch()}
+            className="text-[--color-error] hover:opacity-80 transition min-h-0 min-w-0"
+            aria-label="Retry"
+          >
+            <ArrowPathIcon className="w-4 h-4" />
+          </button>
         </div>
-      ) : (
-        <>
-          {thoughts.map((t) => <ThoughtCard key={t.id} thought={t} />)}
+      )}
 
+      {/* Loading skeletons */}
+      {isLoading && (
+        <div className="space-y-3" aria-label="Loading thoughts" aria-busy="true">
+          {Array.from({ length: 5 }).map((_, i) => <ThoughtCardSkeleton key={i} />)}
+        </div>
+      )}
+
+      {/* Empty state */}
+      {!isLoading && !isError && thoughts.length === 0 && (
+        <EmptyState filtered={!!category} />
+      )}
+
+      {/* Thought list */}
+      {!isLoading && thoughts.length > 0 && (
+        <div className="space-y-3" role="feed" aria-label="Thoughts list" aria-busy={isFetchingNextPage}>
+          {thoughts.map((thought) => (
+            <ThoughtCard
+              key={thought.id}
+              thought={thought}
+              onDelete={(id) => deleteThought.mutate(id)}
+            />
+          ))}
+
+          {/* Infinite scroll trigger */}
           {hasNextPage && (
-            <button
-              onClick={() => fetchNextPage()}
-              disabled={isFetchingNextPage}
-              className="w-full py-2.5 text-sm text-indigo-400 hover:text-indigo-300 disabled:opacity-50 transition"
-            >
-              {isFetchingNextPage ? 'Loading…' : 'Load more'}
-            </button>
+            <IntersectionSentinel onIntersect={() => { if (!isFetchingNextPage) fetchNextPage() }} />
           )}
-        </>
+
+          {/* Loading more */}
+          {isFetchingNextPage && (
+            <div className="space-y-3" aria-label="Loading more">
+              <ThoughtCardSkeleton />
+              <ThoughtCardSkeleton />
+            </div>
+          )}
+
+          {/* End of list */}
+          {!hasNextPage && thoughts.length > 0 && (
+            <p className="text-center text-[10px] text-[--color-text-muted] py-4">
+              You've seen all your thoughts
+            </p>
+          )}
+        </div>
       )}
     </div>
   )
