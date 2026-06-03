@@ -7,6 +7,7 @@ import { LoginPage } from '@/pages/auth/LoginPage'
 import { RegisterPage } from '@/pages/auth/RegisterPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { CapturePage } from '@/pages/CapturePage'
+import { SearchPage } from '@/pages/SearchPage'
 import { ThoughtsPage } from '@/pages/ThoughtsPage'
 import { ActionItemsPage } from '@/pages/ActionItemsPage'
 import { SettingsPage } from '@/pages/SettingsPage'
@@ -50,6 +51,7 @@ export default function App() {
             <Route element={<Layout />}>
               <Route path="/" element={<DashboardPage />} />
               <Route path="/capture" element={<CapturePage />} />
+              <Route path="/search" element={<SearchPage />} />
               <Route path="/thoughts" element={<ThoughtsPage />} />
               <Route path="/action-items" element={<ActionItemsPage />} />
               <Route path="/settings" element={<SettingsPage />} />

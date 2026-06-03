@@ -5,8 +5,8 @@ import { Badge, IconButton, ThemeToggle } from '@/components/ui'
 import {
   HomeIcon,
   PencilSquareIcon,
+  MagnifyingGlassIcon,
   ListBulletIcon,
-  CheckCircleIcon,
   Cog6ToothIcon,
   ArrowRightOnRectangleIcon,
 } from '@heroicons/react/24/outline'
@@ -14,8 +14,8 @@ import {
 const navItems = [
   { to: '/', icon: HomeIcon, label: 'Dashboard' },
   { to: '/capture', icon: PencilSquareIcon, label: 'Capture' },
+  { to: '/search', icon: MagnifyingGlassIcon, label: 'Search' },
   { to: '/thoughts', icon: ListBulletIcon, label: 'Thoughts' },
-  { to: '/action-items', icon: CheckCircleIcon, label: 'Actions' },
   { to: '/settings', icon: Cog6ToothIcon, label: 'Settings' },
 ]
 

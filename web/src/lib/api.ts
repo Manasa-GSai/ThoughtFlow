@@ -36,6 +36,28 @@ export const authApi = {
   refresh: () => api.post<{ accessToken: string }>('/auth/refresh'),
 }
 
+// Search
+export interface SearchResult {
+  id: string
+  raw_text: string
+  category?: string
+  status: string
+  ai_confidence_score?: number
+  created_at: string
+  updated_at: string
+  headline: string
+  rank: number
+  action_items: ActionItem[]
+}
+
+export const searchApi = {
+  search: (q: string, cursor?: string) =>
+    api.get<{ thoughts: SearchResult[]; nextCursor: string | null; query: string }>(
+      '/thoughts/search',
+      { params: { q, cursor, limit: 20 } }
+    ),
+}
+
 // Thoughts
 export const thoughtsApi = {
   list: (params?: { limit?: number; cursor?: string; category?: string }) =>

@@ -12,6 +12,7 @@ import { createClaudeClient } from "./categorization/claude.client";
 import { createCategorizationRouter } from "./categorization/categorization.router";
 import { createCircuitBreaker } from "./transcription/circuit-breaker";
 import { createProfileRouter } from "./user/profile.router";
+import { createSearchRouter } from "./thoughts/search.router";
 
 const PORT = parseInt(process.env.PORT ?? "3000", 10);
 
@@ -33,6 +34,7 @@ async function main() {
   app.use("/api/action-items", requireAuth, createActionItemsRouter(db));
   app.use("/api/categorization", requireAuth, createCategorizationRouter(db, claude, claudeBreaker));
   app.use("/api/user", requireAuth, createProfileRouter(db));
+  app.use("/api/thoughts", requireAuth, createSearchRouter(db));
 
   const server = app.listen(PORT, () => {
     logger.info("server_started", { port: PORT, env: process.env.NODE_ENV ?? "development" });
