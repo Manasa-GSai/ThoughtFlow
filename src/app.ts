@@ -1,6 +1,7 @@
 import express, { Express } from 'express';
 import cookieParser from 'cookie-parser';
 import type Redis from 'ioredis';
+import type { Pool } from 'pg';
 import { correlationIdMiddleware, createRequestLoggerMiddleware } from './middleware';
 import { createLogger, Logger } from './logger';
 import {
@@ -36,6 +37,7 @@ import {
   InMemorySessionHelper,
   createRedisClient,
 } from './redis';
+import { createUserRouter } from './user';
 
 export interface AppOptions {
   service?: string;
@@ -44,6 +46,12 @@ export interface AppOptions {
   checkers?: HealthChecker[];
   logger?: Logger;
   metrics?: Metrics;
+  /**
+   * PostgreSQL connection pool. When provided, the GDPR user endpoints
+   * (GET /api/user/export, DELETE /api/user/data, POST /api/user/data/cancel-deletion)
+   * are registered. If omitted those routes are not mounted (WO-036).
+   */
+  db?: Pool;
   /** Pre-built user store — WO-003 plug-in point for Postgres impl */
   userStore?: UserStore;
   /**
@@ -91,6 +99,8 @@ export interface AppContext {
   sessionHelper: SessionHelper;
   rateLimitHelper: RateLimitHelper;
   requireAuth: ReturnType<typeof createRequireAuthMiddleware>;
+  /** The PostgreSQL pool, if one was passed to createApp. */
+  db: Pool | undefined;
 }
 
 /**
@@ -113,6 +123,7 @@ export function createApp(options: AppOptions = {}): AppContext {
   const version = options.version ?? process.env.APP_VERSION ?? 'dev';
   const logger = options.logger ?? createLogger({ service });
   const metrics = options.metrics ?? createMetrics();
+  const db = options.db;
 
   // Resolve Redis first so dependent helpers can be derived from it.
   const redis =
@@ -181,6 +192,11 @@ export function createApp(options: AppOptions = {}): AppContext {
     }),
   );
 
+  // GDPR user endpoints (WO-036) — only mounted when a Postgres pool is available
+  if (db) {
+    app.use('/api/user', requireAuth, createUserRouter(db));
+  }
+
   return {
     app,
     logger,
@@ -195,6 +211,7 @@ export function createApp(options: AppOptions = {}): AppContext {
     sessionHelper,
     rateLimitHelper,
     requireAuth,
+    db,
   };
 }
 
