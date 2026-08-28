@@ -3,7 +3,14 @@ import request from "supertest";
 import { createThoughtsRouter } from "../thoughts.router";
 
 const mockQuery = jest.fn();
-const mockPool = { query: mockQuery } as any;
+// clientQuery is used by PUT /:id which acquires a pooled client for transactions
+const mockClientQuery = jest.fn();
+const mockClientRelease = jest.fn();
+const mockClient = { query: mockClientQuery, release: mockClientRelease };
+const mockPool = {
+  query: mockQuery,
+  connect: jest.fn().mockResolvedValue(mockClient),
+} as any;
 
 const createApp = (userOverride?: any) => {
   const app = express();
@@ -100,13 +107,22 @@ describe("GET /api/thoughts/:id", () => {
 });
 
 describe("PUT /api/thoughts/:id", () => {
-  beforeEach(() => mockQuery.mockReset());
+  beforeEach(() => {
+    mockQuery.mockReset();
+    mockClientQuery.mockReset();
+    mockClientRelease.mockReset();
+  });
 
   it("updates thought and creates audit log entry", async () => {
-    mockQuery
-      .mockResolvedValueOnce({ rows: [{ id: "t1", raw_text: "old", category: "work" }] })
-      .mockResolvedValueOnce({ rows: [{ id: "t1", raw_text: "new text", category: "work" }] })
-      .mockResolvedValueOnce({ rows: [] }); // audit
+    // PUT uses a PoolClient for transactional safety:
+    // BEGIN → SELECT current → INSERT thought_versions → UPDATE → INSERT audit_log → COMMIT
+    mockClientQuery
+      .mockResolvedValueOnce({ rows: [] }) // BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: "t1", raw_text: "old", category: "work" }] }) // SELECT
+      .mockResolvedValueOnce({ rows: [] }) // INSERT thought_versions
+      .mockResolvedValueOnce({ rows: [{ id: "t1", raw_text: "new text", category: "work" }] }) // UPDATE
+      .mockResolvedValueOnce({ rows: [] }) // audit_log
+      .mockResolvedValueOnce({ rows: [] }); // COMMIT
 
     const app = createApp();
     const res = await request(app)
@@ -115,8 +131,16 @@ describe("PUT /api/thoughts/:id", () => {
       .expect(200);
 
     expect(res.body.raw_text).toBe("new text");
-    expect(mockQuery).toHaveBeenCalledTimes(3);
-    expect(mockQuery.mock.calls[2][0]).toContain("audit_log");
+    // Verify audit_log was written
+    const auditCall = mockClientQuery.mock.calls.find(
+      (c: any[]) => typeof c[0] === "string" && c[0].includes("audit_log")
+    );
+    expect(auditCall).toBeDefined();
+    // Verify a version was created
+    const versionCall = mockClientQuery.mock.calls.find(
+      (c: any[]) => typeof c[0] === "string" && c[0].includes("thought_versions")
+    );
+    expect(versionCall).toBeDefined();
   });
 
   it("returns 400 when no fields provided", async () => {
@@ -126,7 +150,10 @@ describe("PUT /api/thoughts/:id", () => {
 });
 
 describe("DELETE /api/thoughts/:id", () => {
-  beforeEach(() => mockQuery.mockReset());
+  beforeEach(() => {
+    mockQuery.mockReset();
+    mockClientQuery.mockReset();
+  });
 
   it("soft deletes thought and cascades to action items", async () => {
     mockQuery
