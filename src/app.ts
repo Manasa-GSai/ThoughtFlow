@@ -24,6 +24,8 @@ import {
   createAuthRouter,
   createRequireAuthMiddleware,
 } from './auth';
+import { createAnalyticsRouter } from './analytics';
+import { createUserRouter } from './user';
 import {
   RateLimitHelper,
   RedisHealthChecker,
@@ -180,6 +182,9 @@ export function createApp(options: AppOptions = {}): AppContext {
       secureCookies,
     }),
   );
+
+  app.use(createAnalyticsRouter(metrics));
+  app.use(createUserRouter(null));  // null = no Postgres in default dev mode; inject a Pool for production
 
   return {
     app,
