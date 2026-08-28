@@ -25,3 +25,4 @@ infrastructure/.terraform.lock.hcl
 *.tfstate
 *.tfstate.backup
 *.tfplan
+CLAUDE.md

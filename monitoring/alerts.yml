@@ -31,6 +31,7 @@ groups:
           summary: "HTTP 5xx error rate above 5% for 5 minutes"
           description: "{{ $value | humanizePercentage }} of requests are failing with 5xx status — investigate API gateway and downstream services."
           runbook: "https://runbooks.thoughtflow.internal/api-error-rate"
+          runbook_repo: "docs/runbooks/incident-response.md#high-http-error-rate"
 
       - alert: HealthCheckFailing
         expr: |
@@ -43,6 +44,7 @@ groups:
           summary: "Health check has been failing for >2 minutes"
           description: "GET /health is returning non-200 or is unreachable — pod may be deadlocked or evicted."
           runbook: "https://runbooks.thoughtflow.internal/health-check-failing"
+          runbook_repo: "docs/runbooks/incident-response.md#health-check-failing"
 
   - name: thoughtflow-api-latency
     interval: 30s
@@ -65,6 +67,7 @@ groups:
           summary: "p95 latency >500ms for non-AI endpoints"
           description: "Route {{ $labels.route }} p95 = {{ $value }}s — check DB pool, Redis, or downstream services."
           runbook: "https://runbooks.thoughtflow.internal/api-latency"
+          runbook_repo: "docs/runbooks/incident-response.md#high-latency"
 
   - name: thoughtflow-api-external
     interval: 30s
@@ -85,3 +88,4 @@ groups:
           summary: "OpenAI Whisper API error rate above 10%"
           description: "{{ $value | humanizePercentage }} of Whisper calls are failing — check OpenAI status page and circuit breaker state."
           runbook: "https://runbooks.thoughtflow.internal/whisper-api"
+          runbook_repo: "docs/runbooks/external-api-failures.md#whisper-api-outage"
