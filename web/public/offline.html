@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThoughtFlow — Offline</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0b10;
+      color: #f0f0ff;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100svh;
+      padding: 2rem;
+      text-align: center;
+      gap: 1.5rem;
+    }
+    .icon {
+      width: 72px;
+      height: 72px;
+      background: #1a1a28;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #2e2e50;
+    }
+    h1 {
+      font-family: 'Syne', system-ui, sans-serif;
+      font-size: clamp(1.4rem, 5vw, 2rem);
+      color: #f0f0ff;
+    }
+    p { color: #9999cc; font-size: 0.95rem; max-width: 280px; line-height: 1.6; }
+    button {
+      background: #6366f1;
+      color: white;
+      border: none;
+      border-radius: 9999px;
+      padding: 0.75rem 1.75rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: #4f46e5; }
+    .hint { font-size: 0.75rem; color: #5c5c8a; }
+  </style>
+</head>
+<body>
+  <div class="icon">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M1 6s0-2 2-2 2 1 4 1 2-2 4-2 2 1 4 1 2-2 4-2 2 2 2 2"/>
+      <line x1="1" y1="22" x2="23" y2="2"/>
+    </svg>
+  </div>
+  <h1>You're offline</h1>
+  <p>ThoughtFlow needs a connection to sync your thoughts. Your offline captures are safely queued.</p>
+  <button onclick="window.location.reload()">Try again</button>
+  <p class="hint">Thoughts captured offline will sync automatically when you reconnect.</p>
+</body>
+</html>
