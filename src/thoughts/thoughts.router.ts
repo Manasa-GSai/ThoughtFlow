@@ -91,8 +91,9 @@ export const createThoughtsRouter = (db: Pool): Router => {
     }
   });
 
-  // PUT /api/thoughts/:id - update thought
+  // PUT /api/thoughts/:id - update thought (creates version record before applying changes)
   router.put("/:id", async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    const client = await db.connect();
     try {
       const userId = req.user?.id;
       if (!userId) return res.status(401).json({ error: "Authentication required" });
@@ -102,15 +103,33 @@ export const createThoughtsRouter = (db: Pool): Router => {
         return res.status(400).json({ error: "Provide raw_text or category to update" });
       }
 
-      // Get current state for audit
-      const current = await db.query(
-        `SELECT id, raw_text, category FROM thoughts WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`,
+      await client.query("BEGIN");
+
+      // Get current state inside the transaction to avoid race conditions
+      const current = await client.query(
+        `SELECT id, raw_text, category FROM thoughts WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL FOR UPDATE`,
         [req.params.id, userId]
       );
 
       if (!current.rows[0]) {
+        await client.query("ROLLBACK");
         return res.status(404).json({ error: "Thought not found" });
       }
+
+      // Persist the previous state as a version record before applying the update.
+      // Version number is computed atomically within the transaction.
+      await client.query(
+        `INSERT INTO thought_versions (thought_id, version_number, raw_text, category, updated_by)
+         VALUES (
+           $1,
+           COALESCE(
+             (SELECT MAX(version_number) + 1 FROM thought_versions WHERE thought_id = $1),
+             1
+           ),
+           $2, $3, $4
+         )`,
+        [req.params.id, current.rows[0].raw_text, current.rows[0].category, userId]
+      );
 
       const updates: string[] = [];
       const params: any[] = [];
@@ -127,20 +146,72 @@ export const createThoughtsRouter = (db: Pool): Router => {
       updates.push(`updated_at = NOW()`);
       params.push(req.params.id, userId);
 
-      const result = await db.query(
+      const result = await client.query(
         `UPDATE thoughts SET ${updates.join(", ")} WHERE id = $${idx++} AND user_id = $${idx}
          RETURNING id, raw_text, category, status, version, updated_at`,
         params
       );
 
       // Audit log
-      await db.query(
+      await client.query(
         `INSERT INTO audit_log (user_id, entity_type, entity_id, action, old_value, new_value, timestamp)
          VALUES ($1, 'thought', $2, 'update', $3, $4, NOW())`,
         [userId, req.params.id, JSON.stringify(current.rows[0]), JSON.stringify(result.rows[0])]
       );
 
+      await client.query("COMMIT");
+
       return res.json(result.rows[0]);
+    } catch (err) {
+      await client.query("ROLLBACK");
+      return next(err);
+    } finally {
+      client.release();
+    }
+  });
+
+  // GET /api/thoughts/:id/versions - version history (sorted newest first)
+  router.get("/:id/versions", async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) return res.status(401).json({ error: "Authentication required" });
+
+      // Verify the thought belongs to this user before returning its versions
+      const thought = await db.query(
+        `SELECT id FROM thoughts WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`,
+        [req.params.id, userId]
+      );
+
+      if (!thought.rows[0]) {
+        return res.status(404).json({ error: "Thought not found" });
+      }
+
+      const limit = Math.min(Number(req.query.limit) || 20, 100);
+      const offset = Math.max(Number(req.query.offset) || 0, 0);
+
+      const versionsResult = await db.query(
+        `SELECT id, thought_id, version_number, raw_text, category, updated_by, created_at
+         FROM thought_versions
+         WHERE thought_id = $1
+         ORDER BY version_number DESC
+         LIMIT $2 OFFSET $3`,
+        [req.params.id, limit, offset]
+      );
+
+      const countResult = await db.query(
+        `SELECT COUNT(*) AS total FROM thought_versions WHERE thought_id = $1`,
+        [req.params.id]
+      );
+
+      const total = parseInt(countResult.rows[0].total, 10);
+
+      return res.json({
+        versions: versionsResult.rows,
+        total,
+        limit,
+        offset,
+        hasMore: offset + versionsResult.rows.length < total,
+      });
     } catch (err) {
       return next(err);
     }
