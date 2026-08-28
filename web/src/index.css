@@ -1,0 +1,149 @@
+/* Google Fonts: Syne (headings) + DM Sans (body) */
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap');
+@import "tailwindcss";
+
+/* ── Design Tokens ──────────────────────────────────────────────────────────── */
+@theme {
+  /* Brand */
+  --color-brand:        #6366f1;  /* indigo-500 */
+  --color-brand-light:  #818cf8;  /* indigo-400 */
+  --color-brand-dark:   #4f46e5;  /* indigo-600 */
+
+  /* Dark-mode surfaces (default) */
+  --color-bg-primary:   #0b0b10;
+  --color-bg-secondary: #13131c;
+  --color-surface:      #1a1a28;
+  --color-surface-2:    #22223a;
+  --color-surface-3:    #2a2a45;
+  --color-border:       #2e2e50;
+  --color-border-subtle:#1e1e35;
+
+  /* Semantic text */
+  --color-text-primary:   #f0f0ff;
+  --color-text-secondary: #9999cc;
+  --color-text-muted:     #5c5c8a;
+  --color-text-disabled:  #3a3a5c;
+
+  /* Semantic status */
+  --color-success:  #34d399;  /* emerald-400 */
+  --color-warning:  #fbbf24;  /* amber-400  */
+  --color-error:    #f87171;  /* red-400    */
+  --color-info:     #60a5fa;  /* blue-400   */
+
+  --color-success-bg: #052e16;
+  --color-warning-bg: #451a03;
+  --color-error-bg:   #450a0a;
+  --color-info-bg:    #0c1a33;
+
+  /* Typography */
+  --font-heading: 'Syne', system-ui, sans-serif;
+  --font-sans:    'DM Sans', system-ui, sans-serif;
+  --font-mono:    ui-monospace, 'JetBrains Mono', monospace;
+
+  /* Fluid font scale */
+  --font-size-xs:   clamp(0.70rem, 1.5vw, 0.75rem);
+  --font-size-sm:   clamp(0.82rem, 1.8vw, 0.875rem);
+  --font-size-base: clamp(0.93rem, 2vw, 1rem);
+  --font-size-lg:   clamp(1.05rem, 2.5vw, 1.125rem);
+  --font-size-xl:   clamp(1.15rem, 3vw, 1.25rem);
+  --font-size-2xl:  clamp(1.35rem, 4vw, 1.5rem);
+  --font-size-3xl:  clamp(1.6rem, 5vw, 1.875rem);
+  --font-size-4xl:  clamp(2rem, 6vw, 2.25rem);
+
+  /* Spacing scale */
+  --spacing-xs:  0.25rem;
+  --spacing-sm:  0.5rem;
+  --spacing-md:  1rem;
+  --spacing-lg:  1.5rem;
+  --spacing-xl:  2rem;
+  --spacing-2xl: 3rem;
+
+  /* Radius */
+  --radius-sm:   0.375rem;
+  --radius-md:   0.75rem;
+  --radius-lg:   1rem;
+  --radius-xl:   1.5rem;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm:  0 1px 2px rgba(0,0,0,.5);
+  --shadow-md:  0 4px 12px rgba(0,0,0,.6);
+  --shadow-lg:  0 8px 30px rgba(0,0,0,.7);
+  --shadow-brand: 0 0 20px rgba(99,102,241,.25);
+}
+
+/* ── Light-mode overrides ───────────────────────────────────────────────────── */
+:root[data-theme="light"] {
+  --color-bg-primary:    #f5f5ff;
+  --color-bg-secondary:  #ededfa;
+  --color-surface:       #ffffff;
+  --color-surface-2:     #f0f0fb;
+  --color-surface-3:     #e5e5f7;
+  --color-border:        #d1d1e9;
+  --color-border-subtle: #e8e8f5;
+  --color-text-primary:  #0f0f1a;
+  --color-text-secondary:#404060;
+  --color-text-muted:    #7070a0;
+  --color-text-disabled: #b0b0cc;
+  --color-success-bg:    #ecfdf5;
+  --color-warning-bg:    #fffbeb;
+  --color-error-bg:      #fef2f2;
+  --color-info-bg:       #eff6ff;
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  line-height: 1.25;
+  color: var(--color-text-primary);
+}
+
+/* Minimum touch target */
+button, a, [role="button"] {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Focus ring — visible for keyboard users */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: var(--radius-full); }
+
+/* ── Utility classes ────────────────────────────────────────────────────────── */
+.text-muted   { color: var(--color-text-muted); }
+.text-secondary { color: var(--color-text-secondary); }
+.surface      { background: var(--color-surface); border: 1px solid var(--color-border); }
+.surface-2    { background: var(--color-surface-2); border: 1px solid var(--color-border); }
