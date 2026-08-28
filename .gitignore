@@ -6,6 +6,10 @@
 .cursor/hooks/
 .cursor/rules/forge-workflow.mdc
 
+# Load test results (generated artifacts, not source)
+load-tests/results/
+!load-tests/results/.gitkeep
+
 # Node
 node_modules/
 dist/
@@ -25,3 +29,4 @@ infrastructure/.terraform.lock.hcl
 *.tfstate
 *.tfstate.backup
 *.tfplan
+CLAUDE.md
