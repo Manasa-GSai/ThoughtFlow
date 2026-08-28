@@ -18,6 +18,9 @@ export const createThoughtsRouter = (db: Pool): Router => {
       const dateFrom = req.query.dateFrom as string | undefined;
       const dateTo = req.query.dateTo as string | undefined;
       const includeDeleted = req.query.include_deleted === "true";
+      // include_archived=true is the export/GDPR path — archived thoughts are
+      // hidden from normal lists (BR-3) but must remain accessible for exports.
+      const includeArchived = req.query.include_archived === "true";
 
       let query = `SELECT id, raw_text, transcription_source, category, ai_confidence_score, status, version, created_at, updated_at
                    FROM thoughts WHERE user_id = $1`;
@@ -26,6 +29,9 @@ export const createThoughtsRouter = (db: Pool): Router => {
 
       if (!includeDeleted) {
         query += ` AND deleted_at IS NULL`;
+      }
+      if (!includeArchived) {
+        query += ` AND status != 'archived'`;
       }
       if (category) {
         query += ` AND category = $${paramIdx++}`;
