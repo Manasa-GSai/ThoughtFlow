@@ -1,7 +1,11 @@
 import express, { Express } from 'express';
 import cookieParser from 'cookie-parser';
 import type Redis from 'ioredis';
-import { correlationIdMiddleware, createRequestLoggerMiddleware } from './middleware';
+import {
+  correlationIdMiddleware,
+  createRequestLoggerMiddleware,
+  securityHeadersMiddleware,
+} from './middleware';
 import { createLogger, Logger } from './logger';
 import {
   createMetrics,
@@ -166,6 +170,7 @@ export function createApp(options: AppOptions = {}): AppContext {
   app.use(express.json());
   app.use(cookieParser());
 
+  app.use(securityHeadersMiddleware);
   app.use(correlationIdMiddleware);
   app.use(createHttpMetricsMiddleware(metrics));
   app.use(createRequestLoggerMiddleware(logger));
