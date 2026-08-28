@@ -103,6 +103,8 @@ export const userApi = {
     api.get<UserProfile>('/user/profile'),
   updateProfile: (data: { display_name: string }) =>
     api.put<UserProfile>('/user/profile', data),
+  export: (format: 'json' | 'csv') =>
+    api.get(`/user/export?format=${format}`, { responseType: 'blob' }),
 }
 
 // Types

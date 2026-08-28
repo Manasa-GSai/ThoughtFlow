@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 import { useToast } from '@/components/ui/Toast'
+import { api } from '@/lib/api'
 import {
   UserCircleIcon,
   SwatchIcon,
@@ -93,8 +94,30 @@ export function SettingsPage() {
   const [editingName, setEditingName] = useState(false)
   const [displayName, setDisplayName] = useState('')
   const [nameError, setNameError] = useState('')
+  const [exportFormat, setExportFormat] = useState<'json' | 'csv'>('json')
+  const [exporting, setExporting] = useState(false)
 
   const isPro = user?.tier === 'pro' || user?.tier === 'enterprise'
+
+  const handleExport = async () => {
+    setExporting(true)
+    try {
+      const res = await api.get(`/user/export?format=${exportFormat}`, { responseType: 'blob' })
+      const mimeType = exportFormat === 'csv' ? 'text/csv' : 'application/json'
+      const blob = new Blob([res.data as BlobPart], { type: mimeType })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `thoughtflow-export-${new Date().toISOString().slice(0, 10)}.${exportFormat}`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast(`Export downloaded as ${exportFormat.toUpperCase()}`, 'success')
+    } catch {
+      toast('Export failed — please try again', 'error')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const handleSaveName = async () => {
     if (!displayName.trim()) { setNameError('Name cannot be empty'); return }
@@ -280,13 +303,39 @@ export function SettingsPage() {
           <StorageBar />
 
           <div className="space-y-2 pt-1">
-            <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[--radius-lg] bg-[--color-surface-2] hover:bg-[--color-surface-3] transition text-left min-h-[44px]">
-              <ArrowDownTrayIcon className="w-4 h-4 text-[--color-text-muted] shrink-0" aria-hidden="true" />
-              <div>
-                <p className="text-[length:var(--font-size-sm)] text-[--color-text-primary]">Export data</p>
-                <p className="text-[10px] text-[--color-text-muted]">Download all your thoughts and actions as JSON</p>
+            {/* Format selector + export button */}
+            <div className="flex items-center gap-2">
+              <div className="flex rounded-[--radius-md] overflow-hidden border border-[--color-border] shrink-0">
+                {(['json', 'csv'] as const).map((fmt) => (
+                  <button
+                    key={fmt}
+                    onClick={() => setExportFormat(fmt)}
+                    className={`px-3 py-1 text-[length:var(--font-size-xs)] font-medium uppercase transition ${
+                      exportFormat === fmt
+                        ? 'bg-[--color-brand] text-white'
+                        : 'bg-[--color-surface-2] text-[--color-text-muted] hover:bg-[--color-surface-3]'
+                    }`}
+                    aria-pressed={exportFormat === fmt}
+                  >
+                    {fmt}
+                  </button>
+                ))}
               </div>
-            </button>
+              <button
+                onClick={handleExport}
+                disabled={exporting}
+                className="flex-1 flex items-center gap-3 px-3 py-2.5 rounded-[--radius-lg] bg-[--color-surface-2] hover:bg-[--color-surface-3] disabled:opacity-50 disabled:cursor-not-allowed transition text-left min-h-[44px]"
+                aria-label={`Export data as ${exportFormat.toUpperCase()}`}
+              >
+                <ArrowDownTrayIcon className="w-4 h-4 text-[--color-text-muted] shrink-0" aria-hidden="true" />
+                <div>
+                  <p className="text-[length:var(--font-size-sm)] text-[--color-text-primary]">
+                    {exporting ? 'Exporting…' : `Export as ${exportFormat.toUpperCase()}`}
+                  </p>
+                  <p className="text-[10px] text-[--color-text-muted]">Download all thoughts and actions</p>
+                </div>
+              </button>
+            </div>
 
             <button
               className="w-full flex items-center gap-3 px-3 py-2.5 rounded-[--radius-lg] bg-[--color-error-bg] hover:bg-red-900/30 transition text-left border border-[--color-error]/20 min-h-[44px]"
