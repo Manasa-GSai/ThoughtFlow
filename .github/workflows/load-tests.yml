@@ -1,0 +1,220 @@
+name: Load Tests — Performance SLA Validation
+
+on:
+  # Manual trigger: run before every major release to validate performance SLAs
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options: [staging, local]
+      scenario:
+        description: 'Scenario to run'
+        required: true
+        default: 'steady-state'
+        type: choice
+        options: [steady-state, burst, soak, all]
+      base_url:
+        description: 'Override API base URL (leave blank to use env default)'
+        required: false
+        default: ''
+
+  # Automatically run steady-state scenario on release/* branches
+  push:
+    branches:
+      - 'release/**'
+
+env:
+  K6_VERSION: '0.52.0'
+  NODE_VERSION: '20'
+
+jobs:
+  start-mocks:
+    name: Start AI Mock Servers
+    runs-on: ubuntu-latest
+    outputs:
+      whisper-port: '8081'
+      claude-port: '8082'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Start Whisper mock server
+        run: |
+          node load-tests/mock-server/whisper-mock.js &
+          echo "WHISPER_PID=$!" >> $GITHUB_ENV
+          sleep 1
+          # Verify it started
+          curl --fail --silent http://localhost:8081/ || true
+
+      - name: Start Claude mock server
+        run: |
+          node load-tests/mock-server/claude-mock.js &
+          echo "CLAUDE_PID=$!" >> $GITHUB_ENV
+          sleep 1
+
+  load-test:
+    name: Run Load Tests (${{ github.event.inputs.scenario || 'steady-state' }})
+    runs-on: ubuntu-latest
+    # Use a self-hosted runner with more resources for real load tests in production
+    # runs-on: [self-hosted, load-test]
+    needs: start-mocks
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: thoughtflow_loadtest
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/thoughtflow_loadtest
+      REDIS_URL: redis://localhost:6379
+      WHISPER_API_URL: http://localhost:8081/v1/audio/transcriptions
+      CLAUDE_API_URL: http://localhost:8082/v1/messages
+      OPENAI_API_KEY: mock-key-not-validated
+      ANTHROPIC_API_KEY: mock-key-not-validated
+      JWT_ACCESS_SECRET: ci-load-test-access-secret
+      JWT_REFRESH_SECRET: ci-load-test-refresh-secret
+      NODE_ENV: test
+      APP_VERSION: ${{ github.sha }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install k6
+        run: |
+          curl -sSL https://github.com/grafana/k6/releases/download/v${{ env.K6_VERSION }}/k6-v${{ env.K6_VERSION }}-linux-amd64.tar.gz \
+            | tar -xz --strip-components=1 -C /usr/local/bin k6-v${{ env.K6_VERSION }}-linux-amd64/k6
+          k6 version
+
+      - name: Run database migrations
+        run: npm run migrate:up
+
+      - name: Seed search data (10K thoughts)
+        run: psql $DATABASE_URL -f load-tests/scripts/seed-database.sql
+
+      - name: Start mock servers
+        run: |
+          node load-tests/mock-server/whisper-mock.js &
+          echo $! > /tmp/whisper.pid
+          node load-tests/mock-server/claude-mock.js &
+          echo $! > /tmp/claude.pid
+          sleep 2
+          echo "Mock servers started"
+
+      - name: Start ThoughtFlow API
+        run: |
+          npm start &
+          echo $! > /tmp/api.pid
+          # Wait for API to be ready (up to 30s)
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://localhost:3000/health > /dev/null 2>&1; then
+              echo "API ready after ${i}s"
+              break
+            fi
+            sleep 1
+          done
+
+      - name: Create results directory
+        run: mkdir -p load-tests/results
+
+      - name: Run steady-state scenario
+        if: ${{ github.event.inputs.scenario == 'steady-state' || github.event.inputs.scenario == 'all' || github.event.inputs.scenario == '' || github.event_name == 'push' }}
+        run: |
+          BASE_URL="${{ github.event.inputs.base_url || 'http://localhost:3000' }}"
+          k6 run \
+            --out json=load-tests/results/steady-state.json \
+            -e BASE_URL="${BASE_URL}" \
+            -e USER_POOL_SIZE=20 \
+            load-tests/k6/scenarios/steady-state.js
+        env:
+          K6_WEB_DASHBOARD: false
+
+      - name: Run burst scenario
+        if: ${{ github.event.inputs.scenario == 'burst' || github.event.inputs.scenario == 'all' }}
+        run: |
+          BASE_URL="${{ github.event.inputs.base_url || 'http://localhost:3000' }}"
+          k6 run \
+            --out json=load-tests/results/burst.json \
+            -e BASE_URL="${BASE_URL}" \
+            -e USER_POOL_SIZE=30 \
+            load-tests/k6/scenarios/burst.js
+
+      - name: Run soak scenario
+        if: ${{ github.event.inputs.scenario == 'soak' || github.event.inputs.scenario == 'all' }}
+        run: |
+          BASE_URL="${{ github.event.inputs.base_url || 'http://localhost:3000' }}"
+          k6 run \
+            --out json=load-tests/results/soak.json \
+            -e BASE_URL="${BASE_URL}" \
+            -e USER_POOL_SIZE=20 \
+            load-tests/k6/scenarios/soak.js
+
+      - name: Stop mock servers
+        if: always()
+        run: |
+          [[ -f /tmp/whisper.pid ]] && kill $(cat /tmp/whisper.pid) 2>/dev/null || true
+          [[ -f /tmp/claude.pid  ]] && kill $(cat /tmp/claude.pid)  2>/dev/null || true
+          [[ -f /tmp/api.pid     ]] && kill $(cat /tmp/api.pid)     2>/dev/null || true
+
+      - name: Upload load test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-test-results-${{ github.run_id }}
+          path: load-tests/results/
+          retention-days: 30
+
+      - name: Comment SLA summary on PR
+        if: ${{ github.event_name == 'pull_request' && always() }}
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const results = fs.readdirSync('load-tests/results')
+              .filter(f => f.endsWith('.json'))
+              .map(f => {
+                const data = JSON.parse(fs.readFileSync(`load-tests/results/${f}`, 'utf8'));
+                return `### ${f}\n` +
+                  `- **p95 (non-AI):** ${data.metrics?.['http_req_duration{type:non-ai}']?.values?.['p(95)']?.toFixed(0) ?? 'N/A'}ms\n` +
+                  `- **Error rate:** ${((data.metrics?.http_req_failed?.values?.rate ?? 0) * 100).toFixed(2)}%\n`;
+              }).join('\n');
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## Load Test Results\n\n${results || 'No results found.'}`
+            });

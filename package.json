@@ -14,7 +14,13 @@
     "migrate:up": "node-pg-migrate up --migrations-dir src/database/migrations --migration-file-language ts",
     "migrate:down": "node-pg-migrate down --migrations-dir src/database/migrations --migration-file-language ts",
     "migrate:create": "node-pg-migrate create --migrations-dir src/database/migrations --migration-file-language ts",
-    "db:seed": "ts-node src/database/seeds/run.ts"
+    "db:seed": "ts-node src/database/seeds/run.ts",
+    "load-test:steady-state": "k6 run -e BASE_URL=${BASE_URL:-http://localhost:3000} load-tests/k6/scenarios/steady-state.js",
+    "load-test:burst": "k6 run -e BASE_URL=${BASE_URL:-http://localhost:3000} load-tests/k6/scenarios/burst.js",
+    "load-test:soak": "k6 run -e BASE_URL=${BASE_URL:-http://localhost:3000} load-tests/k6/scenarios/soak.js",
+    "load-test:mocks:start": "node load-tests/mock-server/whisper-mock.js & node load-tests/mock-server/claude-mock.js",
+    "load-test:mocks:stop": "node load-tests/mock-server/stop-mocks.js",
+    "load-test:seed": "psql $DATABASE_URL -f load-tests/scripts/seed-database.sql"
   },
   "engines": {
     "node": ">=20.0.0"
