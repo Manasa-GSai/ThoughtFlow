@@ -24,6 +24,7 @@ import {
   createAuthRouter,
   createRequireAuthMiddleware,
 } from './auth';
+import { createAnalyticsRouter } from './analytics';
 import {
   RateLimitHelper,
   RedisHealthChecker,
@@ -180,6 +181,8 @@ export function createApp(options: AppOptions = {}): AppContext {
       secureCookies,
     }),
   );
+
+  app.use(createAnalyticsRouter(metrics));
 
   return {
     app,
