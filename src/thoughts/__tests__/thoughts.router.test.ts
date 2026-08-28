@@ -56,6 +56,24 @@ describe("GET /api/thoughts", () => {
     expect(mockQuery.mock.calls[0][0]).toContain("deleted_at IS NULL");
   });
 
+  it("excludes archived thoughts by default (BR-3)", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const app = createApp();
+    await request(app).get("/api/thoughts").expect(200);
+
+    expect(mockQuery.mock.calls[0][0]).toContain("status != 'archived'");
+  });
+
+  it("includes archived thoughts when include_archived=true (GDPR export path)", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    const app = createApp();
+    await request(app).get("/api/thoughts?include_archived=true").expect(200);
+
+    expect(mockQuery.mock.calls[0][0]).not.toContain("status != 'archived'");
+  });
+
   it("includes deleted thoughts when include_deleted=true", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
