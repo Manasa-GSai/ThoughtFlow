@@ -15,7 +15,7 @@ const seedData = async (): Promise<void> => {
       VALUES (
         'a0000000-0000-0000-0000-000000000001',
         'sarah@example.com',
-        '$2b$12$placeholder.hash.for.development.only',
+        '$2a$12$DMrYJLlE.X/1kbetNHnsSOBSv5PuTqbo7xCfatwh6Xf62NG2I6JbC',
         'Sarah (Free Tier)',
         'free',
         'user'
@@ -28,7 +28,7 @@ const seedData = async (): Promise<void> => {
       VALUES (
         'a0000000-0000-0000-0000-000000000002',
         'marcus@example.com',
-        '$2b$12$placeholder.hash.for.development.only',
+        '$2a$12$DMrYJLlE.X/1kbetNHnsSOBSv5PuTqbo7xCfatwh6Xf62NG2I6JbC',
         'Marcus (Pro Tier)',
         'pro',
         'user'
@@ -41,7 +41,7 @@ const seedData = async (): Promise<void> => {
       VALUES (
         'a0000000-0000-0000-0000-000000000003',
         'admin@thoughtflow.app',
-        '$2b$12$placeholder.hash.for.development.only',
+        '$2a$12$DMrYJLlE.X/1kbetNHnsSOBSv5PuTqbo7xCfatwh6Xf62NG2I6JbC',
         'Admin (Enterprise)',
         'enterprise',
         'admin'

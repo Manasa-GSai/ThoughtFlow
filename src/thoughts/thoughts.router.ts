@@ -1,8 +1,34 @@
 import { Router, Response, NextFunction } from "express";
 import { Pool } from "pg";
+import { Counter } from "prom-client";
 import { AuthenticatedRequest } from "./capture.router";
 
+// Module-level counters for accuracy ratio — lazily initialised once
+let categoryOverridesTotal: Counter | null = null;
+let categorizationsTotal: Counter | null = null;
+
+const getOrCreateCounters = () => {
+  if (!categoryOverridesTotal) {
+    try {
+      categoryOverridesTotal = new Counter({
+        name: "ai_category_overrides_total",
+        help: "Total number of times a user overrode an AI-assigned category",
+      });
+      categorizationsTotal = new Counter({
+        name: "ai_categorizations_tracked_total",
+        help: "Total AI categorizations counted for accuracy tracking",
+      });
+    } catch {
+      // Counter already registered (e.g. in tests) — retrieve existing
+      const { register } = require("prom-client");
+      categoryOverridesTotal = register.getSingleMetric("ai_category_overrides_total") as Counter;
+      categorizationsTotal = register.getSingleMetric("ai_categorizations_tracked_total") as Counter;
+    }
+  }
+};
+
 export const createThoughtsRouter = (db: Pool): Router => {
+  getOrCreateCounters();
   const router = Router();
 
   // GET /api/thoughts - paginated list with filtering
@@ -139,6 +165,54 @@ export const createThoughtsRouter = (db: Pool): Router => {
          VALUES ($1, 'thought', $2, 'update', $3, $4, NOW())`,
         [userId, req.params.id, JSON.stringify(current.rows[0]), JSON.stringify(result.rows[0])]
       );
+
+      return res.json(result.rows[0]);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // PUT /api/thoughts/:id/category - user category override (WO-017)
+  router.put("/:id/category", async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const userId = req.user?.id;
+      if (!userId) return res.status(401).json({ error: "Authentication required" });
+
+      const { category } = req.body;
+      if (!category || typeof category !== "string") {
+        return res.status(400).json({ error: "category is required" });
+      }
+
+      const current = await db.query(
+        `SELECT id, category, ai_confidence_score FROM thoughts
+         WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL`,
+        [req.params.id, userId]
+      );
+
+      if (!current.rows[0]) {
+        return res.status(404).json({ error: "Thought not found" });
+      }
+
+      const result = await db.query(
+        `UPDATE thoughts SET category = $1, updated_at = NOW()
+         WHERE id = $2 AND user_id = $3
+         RETURNING id, category, ai_confidence_score, status, updated_at`,
+        [category, req.params.id, userId]
+      );
+
+      await db.query(
+        `INSERT INTO audit_log (user_id, entity_type, entity_id, action, old_value, new_value, timestamp)
+         VALUES ($1, 'thought', $2, 'category_override', $3, $4, NOW())`,
+        [
+          userId,
+          req.params.id,
+          JSON.stringify({ category: current.rows[0].category, ai_confidence: current.rows[0].ai_confidence_score }),
+          JSON.stringify({ category, source: "user" }),
+        ]
+      );
+
+      categoryOverridesTotal?.inc();
+      categorizationsTotal?.inc();
 
       return res.json(result.rows[0]);
     } catch (err) {
